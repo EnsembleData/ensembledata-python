@@ -104,7 +104,7 @@ class TiktokEndpoints:
         keyword: str,
         cursor: int | UseDefault = USE_DEFAULT,
         period: Literal["0", "1", "7", "30", "90", "180"],
-        sorting: Literal["0", "1"] | UseDefault = USE_DEFAULT,
+        sorting: Literal["0", "1", "2"] | UseDefault = USE_DEFAULT,
         country: str | UseDefault = USE_DEFAULT,
         match_exactly: bool | UseDefault = USE_DEFAULT,
         get_author_stats: bool | UseDefault = USE_DEFAULT,
@@ -130,7 +130,7 @@ class TiktokEndpoints:
         *,
         keyword: str,
         period: Literal["0", "1", "7", "30", "90", "180"],
-        sorting: Literal["0", "1"] | UseDefault = USE_DEFAULT,
+        sorting: Literal["0", "1", "2"] | UseDefault = USE_DEFAULT,
         country: str | UseDefault = USE_DEFAULT,
         match_exactly: bool | UseDefault = USE_DEFAULT,
         extra_params: Mapping[str, Any] | None = None,
@@ -707,6 +707,7 @@ class InstagramEndpoints:
         chunk_size: int | UseDefault = USE_DEFAULT,
         cursor: str | UseDefault = USE_DEFAULT,
         alternative_method: bool | UseDefault = USE_DEFAULT,
+        fetch_play_count: bool | UseDefault = USE_DEFAULT,
         extra_params: Mapping[str, Any] | None = None,
         timeout: float | None = None,
     ) -> EDResponse:
@@ -717,6 +718,7 @@ class InstagramEndpoints:
             "chunk_size": chunk_size,
             "start_cursor": cursor,
             "alternative_method": alternative_method,
+            "fetch_play_count": fetch_play_count,
         }
         if extra_params is not None:
             params = {**extra_params, **params}
@@ -757,11 +759,13 @@ class InstagramEndpoints:
         self,
         *,
         username: str,
+        backup_method: bool | UseDefault = USE_DEFAULT,
         extra_params: Mapping[str, Any] | None = None,
         timeout: float | None = None,
     ) -> EDResponse:
         params: dict[str, Any] = {
             "username": username,
+            "backup_method": backup_method,
         }
         if extra_params is not None:
             params = {**extra_params, **params}
@@ -808,36 +812,19 @@ class InstagramEndpoints:
         params = {k: v for k, v in params.items() if not (v is None or v is USE_DEFAULT)}
         return self.requester.get("/instagram/user/reels", params=params, timeout=timeout)
 
-    def user_tagged_posts(
-        self,
-        *,
-        user_id: int,
-        cursor: str | UseDefault = USE_DEFAULT,
-        chunk_size: int | UseDefault = USE_DEFAULT,
-        extra_params: Mapping[str, Any] | None = None,
-        timeout: float | None = None,
-    ) -> EDResponse:
-        params: dict[str, Any] = {
-            "user_id": user_id,
-            "cursor": cursor,
-            "chunk_size": chunk_size,
-        }
-        if extra_params is not None:
-            params = {**extra_params, **params}
-        params = {k: v for k, v in params.items() if not (v is None or v is USE_DEFAULT)}
-        return self.requester.get("/instagram/user/tagged-posts", params=params, timeout=timeout)
-
     def post_info_and_comments(
         self,
         *,
         code: str,
         num_comments: int | UseDefault = USE_DEFAULT,
+        fetch_play_count: bool | UseDefault = USE_DEFAULT,
         extra_params: Mapping[str, Any] | None = None,
         timeout: float | None = None,
     ) -> EDResponse:
         params: dict[str, Any] = {
             "code": code,
             "n_comments_to_fetch": num_comments,
+            "fetch_play_count": fetch_play_count,
         }
         if extra_params is not None:
             params = {**extra_params, **params}
@@ -880,20 +867,22 @@ class InstagramEndpoints:
         params = {k: v for k, v in params.items() if not (v is None or v is USE_DEFAULT)}
         return self.requester.get("/instagram/music/posts", params=params, timeout=timeout)
 
-    def search(
+    def reels_search(
         self,
         *,
         text: str,
+        cursor: str,
         extra_params: Mapping[str, Any] | None = None,
         timeout: float | None = None,
     ) -> EDResponse:
         params: dict[str, Any] = {
             "text": text,
+            "cursor": cursor,
         }
         if extra_params is not None:
             params = {**extra_params, **params}
         params = {k: v for k, v in params.items() if not (v is None or v is USE_DEFAULT)}
-        return self.requester.get("/instagram/search", params=params, timeout=timeout)
+        return self.requester.get("/instagram/reels/search", params=params, timeout=timeout)
 
 
 class TwitchEndpoints:
@@ -939,6 +928,27 @@ class RedditEndpoints:
     def __init__(self, requester: Requester):
         self.requester = requester
 
+    def search_reddit_keyword_search_get(
+        self,
+        *,
+        name: str,
+        sort: Literal["relevance", "hot", "new", "top", "comments"],
+        period: Literal["hour", "day", "week", "month", "year", "all"],
+        cursor: str,
+        extra_params: Mapping[str, Any] | None = None,
+        timeout: float | None = None,
+    ) -> EDResponse:
+        params: dict[str, Any] = {
+            "name": name,
+            "sort": sort,
+            "period": period,
+            "cursor": cursor,
+        }
+        if extra_params is not None:
+            params = {**extra_params, **params}
+        params = {k: v for k, v in params.items() if not (v is None or v is USE_DEFAULT)}
+        return self.requester.get("/reddit/keyword/search", params=params, timeout=timeout)
+
     def subreddit_posts(
         self,
         *,
@@ -964,11 +974,13 @@ class RedditEndpoints:
         self,
         *,
         permalink: str,
+        cursor: str | UseDefault = USE_DEFAULT,
         extra_params: Mapping[str, Any] | None = None,
         timeout: float | None = None,
     ) -> EDResponse:
         params: dict[str, Any] = {
             "permalink": permalink,
+            "cursor": cursor,
         }
         if extra_params is not None:
             params = {**extra_params, **params}
@@ -1009,6 +1021,23 @@ class TwitterEndpoints:
             params = {**extra_params, **params}
         params = {k: v for k, v in params.items() if not (v is None or v is USE_DEFAULT)}
         return self.requester.get("/twitter/user/tweets", params=params, timeout=timeout)
+
+    def user_tweets_from_username(
+        self,
+        *,
+        name: str,
+        extra_params: Mapping[str, Any] | None = None,
+        timeout: float | None = None,
+    ) -> EDResponse:
+        params: dict[str, Any] = {
+            "name": name,
+        }
+        if extra_params is not None:
+            params = {**extra_params, **params}
+        params = {k: v for k, v in params.items() if not (v is None or v is USE_DEFAULT)}
+        return self.requester.get(
+            "/twitter/user/tweets-from-username", params=params, timeout=timeout
+        )
 
     def post_info(
         self,
@@ -1098,11 +1127,13 @@ class ThreadsEndpoints:
         self,
         *,
         id: int,
+        shortcode: str | UseDefault = USE_DEFAULT,
         extra_params: Mapping[str, Any] | None = None,
         timeout: float | None = None,
     ) -> EDResponse:
         params: dict[str, Any] = {
             "id": id,
+            "shortcode": shortcode,
         }
         if extra_params is not None:
             params = {**extra_params, **params}
